@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <title>LogLens — Local Log Analyzer</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="LogLens home">
+        <span class="brand-mark" aria-hidden="true">L</span>
+        <span>LogLens</span>
+      </a>
+      <span class="local-indicator">
+        <span class="status-dot" aria-hidden="true"></span>
+        Runs locally
+      </span>
+    </header>
+
+    <main>
+      <section class="intro">
+        <p class="eyebrow">DIAGNOSTICS WORKSPACE</p>
+        <h1>Understand what your logs are telling you.</h1>
+        <p class="intro-copy">
+          Inspect JSONL health logs privately on this device.
+          Your files stay local.
+        </p>
+      </section>
+
+      <section class="panel upload-panel" aria-labelledby="upload-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">GET STARTED</p>
+            <h2 id="upload-title">Load a log file</h2>
+          </div>
+          <span class="file-hint">.jsonl files</span>
+        </div>
+
+        <label class="drop-zone" id="dropZone" for="fileInput">
+          <span class="upload-icon" aria-hidden="true">↑</span>
+          <span class="drop-title">Drop your log file here</span>
+          <span class="muted">or click to browse your files</span>
+          <input id="fileInput" type="file" accept=".jsonl,application/json">
+        </label>
+
+        <div class="upload-actions">
+          <button class="button button-secondary" id="loadSampleButton" type="button">
+            Load sample log
+          </button>
+          <span class="muted" id="fileName">No file loaded</span>
+        </div>
+        <p class="notice" id="statusMessage" role="status" aria-live="polite">
+          Choose a JSONL file or load the sample to begin.
+        </p>
+      </section>
+
+      <section class="dashboard" aria-label="Log dashboard">
+        <div class="section-heading dashboard-heading">
+          <div>
+            <p class="eyebrow">OVERVIEW</p>
+            <h2>Log health</h2>
+          </div>
+          <span class="muted" id="skippedLines">0 skipped lines</span>
+        </div>
+
+        <div class="summary-grid">
+          <article class="panel metric-card">
+            <span class="metric-label">Total events</span>
+            <strong class="metric-value" id="totalEvents">—</strong>
+            <span class="metric-note">Parsed log entries</span>
+          </article>
+          <article class="panel metric-card">
+            <span class="metric-label">Warnings &amp; errors</span>
+            <strong class="metric-value" id="warningErrorCount">—</strong>
+            <span class="metric-note">Warn, error, and fatal</span>
+          </article>
+          <article class="panel metric-card">
+            <span class="metric-label">Session duration</span>
+            <strong class="metric-value" id="sessionDuration">—</strong>
+            <span class="metric-note" id="timeRange">UTC — · EAT —</span>
+          </article>
+          <article class="panel metric-card">
+            <span class="metric-label">Average submitted FPS</span>
+            <strong class="metric-value" id="averageFps">—</strong>
+            <span class="metric-note">When encoder metrics exist</span>
+          </article>
+        </div>
+
+        <section class="panel chart-panel" aria-labelledby="charts-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">PERFORMANCE</p>
+              <h2 id="charts-title">Health metrics</h2>
+            </div>
+          </div>
+          <div class="chart-grid">
+            <article class="chart-card">
+              <h3>Frame rate</h3>
+              <p class="muted">Submitted FPS compared with target</p>
+              <canvas id="fpsChart" height="220" aria-label="Submitted and target FPS chart"></canvas>
+            </article>
+            <article class="chart-card">
+              <h3>Session data</h3>
+              <p class="muted">Bytes written over time</p>
+              <canvas id="bytesChart" height="220" aria-label="Session bytes chart"></canvas>
+            </article>
+          </div>
+          <p class="chart-tooltip" id="chartTooltip" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="panel events-panel" aria-labelledby="events-title">
+          <div class="section-heading events-heading">
+            <div>
+              <p class="eyebrow">EVENT STREAM</p>
+              <h2 id="events-title">Log events</h2>
+            </div>
+            <div class="export-actions">
+              <button class="button button-secondary" id="exportJsonButton" type="button">
+                Export JSON
+              </button>
+              <button class="button button-primary" id="exportCsvButton" type="button">
+                Export CSV
+              </button>
+            </div>
+          </div>
+
+          <div class="filter-bar">
+            <label class="search-label" for="searchInput">Search</label>
+            <input
+              id="searchInput"
+              class="search-input"
+              type="search"
+              placeholder="Search message, event, or fields…"
+            >
+            <label class="session-label" for="sessionSelect">Session</label>
+            <select id="sessionSelect">
+              <option value="">All sessions</option>
+            </select>
+          </div>
+
+          <div class="severity-filters" id="severityFilters" aria-label="Filter by severity">
+            <button class="severity-pill active" type="button" data-severity="">All</button>
+            <button class="severity-pill" type="button" data-severity="info">Info</button>
+            <button class="severity-pill" type="button" data-severity="warn">Warn</button>
+            <button class="severity-pill" type="button" data-severity="error">Error</button>
+            <button class="severity-pill" type="button" data-severity="fatal">Fatal</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Time · UTC / EAT</th>
+                  <th scope="col">Severity</th>
+                  <th scope="col">Source</th>
+                  <th scope="col">Event</th>
+                  <th scope="col">Message</th>
+                </tr>
+              </thead>
+              <tbody id="eventsBody">
+                <tr>
+                  <td class="empty-state" colspan="5">Load a log file to view events.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pagination">
+            <span class="muted" id="pageInfo">No events</span>
+            <div class="pagination-actions">
+              <button class="button button-secondary" id="previousPage" type="button" disabled>
+                Previous
+              </button>
+              <button class="button button-secondary" id="nextPage" type="button" disabled>
+                Next
+              </button>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <footer>
+      <span>LogLens</span>
+      <span>Private by design · Processed on this device</span>
+    </footer>
+  </div>
+</body>
+</html>
